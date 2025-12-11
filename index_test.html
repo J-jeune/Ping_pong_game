@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Ping Pong</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: black;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+/* ================= CONSTANTES GLOBALES ================= */
+const CANVAS_WIDTH = window.innerWidth;       // largeur du canvas
+const CANVAS_HEIGHT = window.innerHeight;     // hauteur du canvas
+
+const PADDLE_WIDTH = 15;                      // largeur des raquettes
+const PADDLE_HEIGHT = 120;                    // hauteur des raquettes
+const PADDLE_SPEED = 8;                       // vitesse de déplacement des raquettes
+
+const BALL_RADIUS = 10;                        // rayon de la balle
+const BALL_BASE_SPEED = 4;                     // vitesse de base de la balle
+const BALL_MAX_SPEED = 7;                     // vitesse max de la balle
+const BALL_SPEED_INCREMENT = 0.3;             // accélération après chaque hit
+
+const MAX_ANGLE = Math.PI / 6;                // 30° max pour l’angle de rebond
+
+const TRAIL_ALPHA = 0.2;                       // transparence du tail effect
+
+/* ================= CANVAS ================= */
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = CANVAS_WIDTH;
+canvas.height = CANVAS_HEIGHT;
+
+/* ================= INPUT ================= */
+const keys = {};   // objet qui stocke l'état des touches
+window.addEventListener("keydown", e => keys[e.key] = true);  // touche pressée
+window.addEventListener("keyup", e => keys[e.key] = false);   // touche relâchée
+
+/* ================= PADDLE ================= */
+/**
+ * Fonction constructeur pour créer une raquette
+ * @param {number} x - Position horizontale de la raquette
+ */
+function Paddle(x) {
+    this.width = PADDLE_WIDTH;
+    this.height = PADDLE_HEIGHT;
+    this.x = x;
+    this.y = CANVAS_HEIGHT / 2 - this.height / 2;
+    this.speed = PADDLE_SPEED;
+
+    /**
+     * Met à jour la position de la raquette selon les touches pressées
+     * @param {string} upKey - Touche pour monter
+     * @param {string} downKey - Touche pour descendre
+     */
+    this.update = function (upKey, downKey) {
+        if (keys[upKey] && this.y > 0) this.y -= this.speed;          // monte
+        if (keys[downKey] && this.y + this.height < CANVAS_HEIGHT) this.y += this.speed;  // descend
+    };
+
+    /**
+     * Dessine la raquette sur le canvas
+     */
+    this.draw = function () {
+        ctx.fillStyle = "#ffffff";  // couleur blanche
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+    };
+}
+
+/* ================= BALL ================= */
+/**
+ * Fonction constructeur pour créer la balle
+ */
+function Ball() {
+    this.radius = BALL_RADIUS;
+    this.reset();
+}
+
+/**
+ * Réinitialise la position et la vitesse de la balle
+ */
+Ball.prototype.reset = function () {
+    this.x = CANVAS_WIDTH / 2;                         // centre horizontal
+    this.y = CANVAS_HEIGHT / 2;                        // centre vertical
+    this.vx = Math.random() > 0.5 ? BALL_BASE_SPEED : -BALL_BASE_SPEED;   // vitesse horizontale aléatoire
+    this.vy = (Math.random() * 4 - 2);                // vitesse verticale aléatoire (-2 à 2)
+};
+
+/**
+ * Met à jour la position de la balle et gère les collisions
+ */
+Ball.prototype.update = function () {
+    this.x += this.vx;    // déplacement horizontal
+    this.y += this.vy;    // déplacement vertical
+
+    // Collision avec le haut et le bas du canvas
+    if (this.y <= this.radius || this.y >= CANVAS_HEIGHT - this.radius) {
+        this.vy *= -1;  // inverse la direction verticale
+    }
+
+    // Collision avec raquette gauche
+    if (
+        this.x - this.radius < paddleLeft.x + paddleLeft.width &&
+        this.y > paddleLeft.y &&
+        this.y < paddleLeft.y + paddleLeft.height &&
+        this.vx < 0
+    ) {
+        handlePaddleCollision(this, paddleLeft, 1);  // direction 1 = vers la droite
+    }
+
+    // Collision avec raquette droite
+    if (
+        this.x + this.radius > paddleRight.x &&
+        this.y > paddleRight.y &&
+        this.y < paddleRight.y + paddleRight.height &&
+        this.vx > 0
+    ) {
+        handlePaddleCollision(this, paddleRight, -1);  // direction -1 = vers la gauche
+    }
+
+    // But gauche
+    if (this.x < 0) {
+        scoreRight++;   // incrémente score droit
+        this.reset();   // reset balle
+    }
+
+    // But droit
+    if (this.x > CANVAS_WIDTH) {
+        scoreLeft++;    // incrémente score gauche
+        this.reset();   // reset balle
+    }
+};
+
+/**
+ * Dessine la balle sur le canvas
+ */
+Ball.prototype.draw = function () {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#00ffff";  // couleur cyan
+    ctx.fill();
+};
+
+/* ================= HANDLE COLLISION ================= */
+/**
+ * Gère la collision balle <-> raquette avec angle selon impact
+ * @param {Ball} ball - balle
+ * @param {Paddle} paddle - raquette
+ * @param {number} direction - 1 = vers droite, -1 = vers gauche
+ */
+function handlePaddleCollision(ball, paddle, direction) {
+    let collidePoint = ball.y - (paddle.y + paddle.height / 2);   // distance du centre
+    collidePoint /= (paddle.height / 2);                           // normalisation -1 à 1
+
+    let angle = collidePoint * MAX_ANGLE;                          // angle selon impact
+
+    let speed = Math.min(Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy) + BALL_SPEED_INCREMENT, BALL_MAX_SPEED);
+    speed = Math.max(speed, BALL_BASE_SPEED);
+
+    ball.vx = speed * Math.cos(angle) * direction;   // nouvelle vitesse X
+    ball.vy = speed * Math.sin(angle);               // nouvelle vitesse Y
+
+    // Anti double-collision
+    if (direction === 1) ball.x = paddle.x + paddle.width + ball.radius;
+    else ball.x = paddle.x - ball.radius;
+}
+
+/* ================= OBJECTS ================= */
+const paddleLeft = new Paddle(30);                       // raquette gauche
+const paddleRight = new Paddle(CANVAS_WIDTH - 45);      // raquette droite
+const ball = new Ball();                                 // balle
+
+/* ================= SCORE ================= */
+let scoreLeft = 0;
+let scoreRight = 0;
+
+/**
+ * Dessine le score des joueurs
+ */
+function drawScore() {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "40px Arial";
+    ctx.fillText(scoreLeft, CANVAS_WIDTH / 4, 50);           // score gauche
+    ctx.fillText(scoreRight, CANVAS_WIDTH * 3 / 4, 50);      // score droite
+}
+
+/* ================= GAME LOOP ================= */
+/**
+ * Boucle principale du jeu
+ */
+function gameLoop() {
+    // Effacement semi-transparent pour tail effect
+    ctx.fillStyle = `rgba(0, 0, 0, ${TRAIL_ALPHA})`;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    // Update des objets
+    paddleLeft.update("z", "s");           // AZERTY
+    paddleRight.update("ArrowUp", "ArrowDown");
+    ball.update();
+
+    // Draw des objets
+    paddleLeft.draw();
+    paddleRight.draw();
+    ball.draw();
+    drawScore();
+
+    requestAnimationFrame(gameLoop);       // prochaine frame (~60FPS)
+}
+
+gameLoop();  // lancement du jeu
+</script>
+
+</body>
+</html>

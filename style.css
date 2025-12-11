@@ -1,0 +1,78 @@
+body {
+    margin:0; 
+    overflow:hidden; 
+    background:black; 
+    font-family:'Press Start 2P', cursive;
+}
+
+/* ================= MENU ================= */
+#menu {
+    position:absolute; top:0; left:0; width:100%; height:180px;
+    background: rgba(0,0,0,0.85);
+    display:flex; flex-direction: column; justify-content: center; align-items: center; gap:10px; z-index:10;
+}
+.title {
+    font-size:30px;
+    color:#00eaff;
+    text-shadow:0 0 10px #00eaff,0 0 30px #00eaff,0 0 60px #00eaff;
+}
+.menu-btn {
+    font-size:16px;
+    padding:10px 30px;
+    border:3px solid #8a2be2;
+    background:#1b0130;
+    color:white;
+    cursor:pointer;
+    transition:0.2s;
+    box-shadow:0 0 10px #8a2be2,0 0 20px #8a2be2,inset 0 0 10px #8a2be2;
+    text-transform:uppercase;
+}
+.menu-btn:hover {
+    transform:scale(1.1);
+    background:#35005a;
+    box-shadow:0 0 20px #ff00ff,0 0 40px #ff00ff,inset 0 0 15px #ff00ff;
+}
+#aiLevel {
+    font-size:14px;
+    padding:5px;
+    background:#1b0130;
+    color:white;
+    border:2px solid #8a2be2;
+    cursor:pointer;
+}
+
+/* ================= SCORE & BACK ================= */
+#uiTop {
+    position:absolute; top:0; left:0; width:100%; height:50px; 
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 0 20px; box-sizing:border-box; z-index:5;
+}
+#scoreLeft, #scoreRight {
+    font-size:24px; 
+    color:#00ffff; 
+    padding:5px 15px; 
+    border:2px solid #00ffff; 
+    background:rgba(0,0,0,0.6);
+    text-align:center; 
+    min-width:50px;
+}
+#backBtn {
+    font-size:16px; 
+    padding:5px 15px; 
+    border:2px solid #00ffff; 
+    background:#1b0130; 
+    color:#00ffff; 
+    cursor:pointer; 
+    text-transform:uppercase;
+}
+#backBtn:hover {background:#002233;}
+
+/* ================= CANVAS ================= */
+canvas {
+    border-top: 1px solid #00eaff;
+    border-bottom: 1px solid #00eaff;;
+    display:none; 
+    position:absolute; 
+    top:180px; 
+    left:0;
+}
